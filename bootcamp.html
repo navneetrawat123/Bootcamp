@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bootcamp Plus</title>
+    <style>
+        :root {
+            --bg: #121212;
+            --card: #1e1e1e;
+            --accent: #47ffb8;
+            --text: #ffffff;
+            --border: #333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 400px;
+            background: var(--card);
+            border-radius: 20px;
+            padding: 20px;
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .section {
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        h2 { font-size: 1.2rem; color: var(--accent); margin-bottom: 15px; }
+
+        /* Components */
+        input {
+            width: 100%;
+            padding: 12px;
+            background: #2a2a2a;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: white;
+            margin-bottom: 10px;
+            box-sizing: border-box;
+        }
+
+        button {
+            padding: 10px 18px;
+            background: var(--accent);
+            border: none;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        button:hover { opacity: 0.8; transform: translateY(-1px); }
+
+        /* Light Bulb Style */
+        .bulb-box { text-align: center; padding: 10px; }
+        #bulb { font-size: 50px; cursor: pointer; filter: grayscale(1); transition: 0.3s; }
+        #bulb.on { filter: grayscale(0); drop-shadow: 0 0 15px gold; }
+
+        /* Notes Style */
+        .note-card {
+            background: #2a2a2a;
+            padding: 12px;
+            border-radius: 10px;
+            margin-top: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .delete-btn { background: #ff4747; color: white; padding: 5px 10px; font-size: 12px; }
+
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <h1 style="text-align: center; font-size: 1.5rem;">🚀 Bootcamp Pro</h1>
+
+    <div class="section">
+        <h2>Bulb Control</h2>
+        <div class="bulb-box">
+            <div id="bulb" onclick="toggleLight()">💡</div>
+            <p id="status">Status: OFF</p>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>Your Profile</h2>
+        <input type="text" id="nameInput" placeholder="Enter your name">
+        <button onclick="updateName()">Save Name</button>
+        <p id="welcomeMsg">Welcome, Recruit!</p>
+    </div>
+
+    <div class="section">
+        <h2>Training Notes</h2>
+        <input type="text" id="noteInput" placeholder="New lesson...">
+        <button onclick="addNote()">Add Note</button>
+        <div id="notesContainer"></div>
+    </div>
+
+    <div class="section">
+        <h2>Live Feed</h2>
+        <button onclick="loadPosts()" style="background: transparent; border: 1px solid var(--accent); color: var(--accent);">
+            Fetch API Data
+        </button>
+        <div id="apiList" style="margin-top: 10px; font-size: 13px;"></div>
+    </div>
+</div>
+
+<script>
+    // State management
+    var lightStatus = false;
+    var myNotes = JSON.parse(localStorage.getItem("notes")) || [];
+
+    // Initialize the app
+    window.onload = function() {
+        displayNotes();
+        var savedName = localStorage.getItem("userName");
+        if(savedName) document.getElementById("welcomeMsg").innerText = "Welcome, " + savedName + "!";
+    };
+
+    // 1. Bulb Logic
+    function toggleLight() {
+        lightStatus = !lightStatus;
+        var b = document.getElementById("bulb");
+        var s = document.getElementById("status");
+        
+        if(lightStatus) {
+            b.classList.add("on");
+            s.innerText = "Status: ON";
+            s.style.color = "gold";
+        } else {
+            b.classList.remove("on");
+            s.innerText = "Status: OFF";
+            s.style.color = "white";
+        }
+    }
+
+    // 2. Name Logic
+    function updateName() {
+        var n = document.getElementById("nameInput").value;
+        if(n) {
+            localStorage.setItem("userName", n);
+            document.getElementById("welcomeMsg").innerText = "Welcome, " + n + "!";
+            document.getElementById("nameInput").value = "";
+        }
+    }
+
+    // 3. Notes Logic
+    function addNote() {
+        var text = document.getElementById("noteInput").value;
+        if(text) {
+            myNotes.push(text);
+            localStorage.setItem("notes", JSON.stringify(myNotes));
+            displayNotes();
+            document.getElementById("noteInput").value = "";
+        }
+    }
+
+    function displayNotes() {
+        var container = document.getElementById("notesContainer");
+        container.innerHTML = "";
+        myNotes.forEach(function(note, index) {
+            container.innerHTML += `
+                <div class="note-card">
+                    <span>${note}</span>
+                    <button class="delete-btn" onclick="deleteNote(${index})">X</button>
+                </div>
+            `;
+        });
+    }
+
+    function deleteNote(index) {
+        myNotes.splice(index, 1);
+        localStorage.setItem("notes", JSON.stringify(myNotes));
+        displayNotes();
+    }
+
+    // 4. API Logic
+    function loadPosts() {
+        var list = document.getElementById("apiList");
+        list.innerHTML = "Fetching...";
+        
+        fetch('https://jsonplaceholder.typicode.com/posts?_limit=3')
+            .then(res => res.json())
+            .then(data => {
+                list.innerHTML = "";
+                data.forEach(post => {
+                    list.innerHTML += `<p>• ${post.title.substring(0, 30)}...</p>`;
+                });
+            })
+            .catch(err => list.innerHTML = "Error loading feed.");
+    }
+</script>
+
+</body>
+</html>
